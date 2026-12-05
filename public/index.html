@@ -1,0 +1,1339 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plot Twist: A First-Time Hangout Invite ✨</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: '#FAF9F6',
+            peachLight: '#FFF0E6',
+            peach: '#FFD6BA',
+            peachDeep: '#F4978E',
+            coralWarm: '#F08080',
+            ink: '#2A2421',
+            mutedInk: '#6B5E57',
+          },
+          fontFamily: {
+            serif: ['"Playfair Display"', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+          },
+          boxShadow: {
+            soft: '0 20px 40px -15px rgba(244, 151, 142, 0.22)',
+            glass: '0 8px 32px 0 rgba(244, 151, 142, 0.14)',
+            polaroid: '0 12px 28px -6px rgba(42, 36, 33, 0.12)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #FAF9F6;
+      color: #2A2421;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow-x: hidden;
+    }
+    .blob {
+      position: fixed;
+      border-radius: 9999px;
+      filter: blur(80px);
+      z-index: -1;
+      opacity: 0.55;
+      pointer-events: none;
+      animation: floatBlob 14s ease-in-out infinite alternate;
+    }
+    @keyframes floatBlob {
+      0% { transform: translate(0px, 0px) scale(1); }
+      100% { transform: translate(30px, -25px) scale(1.08); }
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 214, 186, 0.65);
+    }
+    .flip-perspective { perspective: 1000px; }
+    .flip-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.65s cubic-bezier(0.23, 1, 0.32, 1);
+      transform-style: preserve-3d;
+    }
+    .flip-card.flipped .flip-inner,
+    .flip-card:hover .flip-inner {
+      transform: rotateY(180deg);
+    }
+    .flip-front, .flip-back {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 1.5rem;
+    }
+    .flip-back { transform: rotateY(180deg); }
+    .ticket-cutout { position: relative; }
+    .ticket-cutout::before,
+    .ticket-cutout::after {
+      content: '';
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      background-color: #FAF9F6;
+      border-radius: 9999px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: 1px solid rgba(255, 214, 186, 0.75);
+      z-index: 10;
+    }
+    .ticket-cutout::before { left: -13px; }
+    .ticket-cutout::after { right: -13px; }
+    input[type="range"].peach-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 12px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #FFD6BA 0%, #F4978E 100%);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].peach-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 9999px;
+      background: #FFFFFF;
+      border: 4px solid #F4978E;
+      box-shadow: 0 6px 16px rgba(244, 151, 142, 0.45);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"].peach-slider::-webkit-slider-thumb:hover { transform: scale(1.12); }
+    .gate-step-anim {
+      animation: gateFadeUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes gateFadeUp {
+      from { opacity: 0; transform: translateY(14px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    #vibe-map {
+      height: 210px;
+      width: 100%;
+      border-radius: 1rem;
+      z-index: 10;
+      border: 1px solid rgba(255, 214, 186, 0.9);
+    }
+    .peach-map-pin {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 9999px;
+      background: #F4978E;
+      color: #FFFFFF;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 6px 16px rgba(42, 36, 33, 0.28);
+      font-size: 16px;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-peach selection:text-ink overflow-hidden">
+
+  <div class="blob bg-peach w-96 h-96 top-[-60px] left-[-80px]"></div>
+  <div class="blob bg-[#FFE5D4] w-[28rem] h-[28rem] top-[35%] right-[-100px]" style="animation-delay: -5s;"></div>
+  <div class="blob bg-[#FAD2E1] w-80 h-80 bottom-[5%] left-[10%]" style="animation-delay: -9s;"></div>
+
+  <!-- 0. INTERACTIVE GATEKEEPER ENTRY OVERLAY -->
+  <div id="gatekeeper-overlay" class="fixed inset-0 z-50 flex items-center justify-center bg-cream/95 backdrop-blur-xl p-4 sm:p-6 transition-all duration-700">
+    <div class="relative w-full max-w-lg glass-card bg-white/85 border-2 border-peach rounded-[2.25rem] p-7 sm:p-10 shadow-soft text-center">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-peachLight border border-peach text-[11px] font-bold uppercase tracking-widest text-peachDeep mb-6">
+        <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+        <span id="gate-step-pill">Security Check • Step 1 of 3</span>
+      </div>
+
+      <!-- STEP 1 -->
+      <div id="gate-step-1" class="gate-step-anim space-y-6">
+        <div class="w-16 h-16 rounded-3xl bg-peachLight border border-peach flex items-center justify-center text-3xl mx-auto shadow-sm">🥺</div>
+        <div>
+          <h1 class="font-serif text-3xl sm:text-4xl font-bold text-ink leading-tight">Do you really wanna meet me?</h1>
+          <p class="text-xs sm:text-sm text-mutedInk mt-2.5">Be honest... this entire page is locked behind your answer.</p>
+        </div>
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3.5 pt-2">
+          <button type="button" onclick="handleGateYes(1)" class="w-full sm:w-40 py-3.5 px-6 rounded-full bg-peachDeep hover:bg-coralWarm text-white font-bold text-sm sm:text-base shadow-soft transition transform hover:scale-105">Yes ✨</button>
+          <button type="button" onclick="handleGateNo()" class="w-full sm:w-36 py-3.5 px-6 rounded-full bg-white hover:bg-peachLight border border-peach text-mutedInk font-semibold text-sm sm:text-base transition">No</button>
+        </div>
+      </div>
+
+      <!-- STEP 2 -->
+      <div id="gate-step-2" class="hidden gate-step-anim space-y-6">
+        <div class="w-16 h-16 rounded-3xl bg-peachLight border border-peach flex items-center justify-center text-3xl mx-auto shadow-sm">👀</div>
+        <div>
+          <h2 class="font-serif text-3xl sm:text-4xl font-bold text-ink leading-tight">
+            Do you <span class="italic text-peachDeep underline decoration-peach decoration-4">really, really</span> want to meet me?
+          </h2>
+          <p class="text-xs sm:text-sm text-mutedInk mt-2.5">Just double-checking so there's zero turning back!</p>
+        </div>
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3.5 pt-2">
+          <button type="button" onclick="handleGateYes(2)" class="w-full sm:w-48 py-3.5 px-6 rounded-full bg-peachDeep hover:bg-coralWarm text-white font-bold text-sm sm:text-base shadow-soft transition transform hover:scale-105">Yes, 100%! 💖</button>
+          <button type="button" onclick="handleGateNo()" class="w-full sm:w-36 py-3.5 px-6 rounded-full bg-white hover:bg-peachLight border border-peach text-mutedInk font-semibold text-sm sm:text-base transition">No</button>
+        </div>
+      </div>
+
+      <!-- PLAYFUL "NO" TRAP -->
+      <div id="gate-step-no" class="hidden gate-step-anim space-y-6">
+        <div class="w-16 h-16 rounded-3xl bg-peachLight border-2 border-peachDeep flex items-center justify-center text-3xl mx-auto shadow-sm">��</div>
+        <div class="p-5 rounded-2xl bg-peachLight/70 border border-peach">
+          <p class="font-serif text-xl sm:text-2xl font-bold text-ink leading-snug">
+            "I knew you would choose this just to have fun, but I caught you off guard! 😉"
+          </p>
+          <p class="text-xs sm:text-sm text-mutedInk mt-2.5">Nice try testing the No button—now go back and do this question again properly!</p>
+        </div>
+        <button type="button" onclick="resetGateToStep1()" class="w-full sm:w-auto py-3.5 px-7 rounded-full bg-ink hover:bg-ink/90 text-white font-semibold text-sm shadow-soft transition inline-flex items-center justify-center gap-2">
+          <span>Go Back & Do This Question Again ↩️</span>
+        </button>
+      </div>
+
+      <!-- STEP 3: PERCENTAGE METER -->
+      <div id="gate-step-3" class="hidden gate-step-anim space-y-6">
+        <div class="space-y-1">
+          <span class="text-xs font-bold uppercase tracking-widest text-peachDeep">Final Step • Excitement Meter</span>
+          <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink">Tell me the percentage!</h2>
+          <p class="text-xs sm:text-sm text-mutedInk">How much do you want to meet me? Slide or pick your percentage below to unlock your invite:</p>
+        </div>
+        <div class="p-6 rounded-3xl bg-peachLight/60 border-2 border-peach space-y-4">
+          <div class="flex items-center justify-center gap-3">
+            <span id="meter-emoji" class="text-4xl">🤩</span>
+            <div class="font-serif text-5xl font-bold text-peachDeep"><span id="meter-value-display">95</span>%</div>
+          </div>
+          <p id="meter-reaction-label" class="text-xs sm:text-sm font-semibold text-ink">Super hyped for this! ✨</p>
+          <input id="excitement-slider" type="range" min="0" max="110" value="95" oninput="updateExcitementMeter(this.value)" class="peach-slider" />
+          <div class="flex flex-wrap justify-center gap-2 pt-1">
+            <button type="button" onclick="setExcitementPreset(50)" class="px-3 py-1 rounded-full bg-white hover:bg-peach border border-peach text-xs font-semibold text-ink transition">50% 🙂</button>
+            <button type="button" onclick="setExcitementPreset(85)" class="px-3 py-1 rounded-full bg-white hover:bg-peach border border-peach text-xs font-semibold text-ink transition">85% 🤩</button>
+            <button type="button" onclick="setExcitementPreset(100)" class="px-3 py-1 rounded-full bg-white hover:bg-peach border border-peach text-xs font-semibold text-ink transition">100% 💖</button>
+            <button type="button" onclick="setExcitementPreset(110)" class="px-3 py-1 rounded-full bg-white hover:bg-peach border border-peach text-xs font-semibold text-ink transition">110% 🚀</button>
+          </div>
+        </div>
+        <button type="button" onclick="unlockMainWebsite()" class="w-full py-4 px-6 rounded-full bg-peachDeep hover:bg-coralWarm text-white font-bold text-sm sm:text-base shadow-soft transition transform hover:scale-[1.02] flex items-center justify-center gap-2">
+          <span>Unlock My Hangout Invite ✨</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Navigation -->
+  <header class="sticky top-4 z-40 max-w-4xl mx-auto px-4">
+    <nav class="glass-card rounded-full px-4 sm:px-6 py-2.5 shadow-glass flex items-center justify-between gap-2">
+      <a href="#top" class="font-serif font-bold text-sm sm:text-base text-ink flex items-center gap-1.5">
+        <span>🍑</span><span>First Meet</span>
+      </a>
+      <div class="hidden sm:flex items-center gap-5 text-xs font-semibold text-mutedInk">
+        <a href="#vibe-check" class="hover:text-peachDeep transition">Vibe Check</a>
+        <a href="#invite-builder" class="hover:text-peachDeep transition">Boarding Pass</a>
+        <a href="#secret-vault" class="hover:text-peachDeep transition">Secret Vault</a>
+        <a href="#memories" class="hover:text-peachDeep transition">Memories</a>
+      </div>
+      <button type="button" onclick="openHostSettings()" class="px-3.5 py-1.5 rounded-full bg-peachLight hover:bg-peach border border-peach text-xs font-semibold text-ink transition flex items-center gap-1.5">
+        <i data-lucide="settings" class="w-3.5 h-3.5 text-peachDeep"></i>
+        <span>Host Setup</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- Toast Notification -->
+  <div id="toast-banner" class="fixed bottom-5 right-5 z-50 max-w-sm bg-ink text-cream border border-peach/50 rounded-2xl px-5 py-3.5 shadow-soft transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+    <div id="toast-title" class="font-serif font-bold text-sm text-peach">Notification</div>
+    <div id="toast-msg" class="text-xs text-cream/90 mt-0.5 leading-relaxed">Message</div>
+  </div>
+
+  <!-- Host Settings Modal -->
+  <div id="host-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/30 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-cream border border-peach rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-soft relative my-8">
+      <button onclick="closeHostSettings()" class="absolute top-5 right-5 p-2 rounded-full hover:bg-peachLight text-mutedInk">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+      <h3 class="font-serif text-2xl font-bold text-ink">Configure Host, Render DB, Email API & Drive</h3>
+      <div class="space-y-3 mt-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-ink mb-1">Your Name (Host)</label>
+            <input id="host-name-input" type="text" placeholder="e.g. Aditya" class="w-full px-3.5 py-2 rounded-xl bg-white border border-peach text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-ink mb-1">Your Email (Post-Meet Vault)</label>
+            <input id="host-email-input" type="email" placeholder="you@example.com" class="w-full px-3.5 py-2 rounded-xl bg-white border border-peach text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-ink mb-1">Render Postgres API Endpoint</label>
+          <input id="render-api-input" type="url" placeholder="http://localhost:3000/api/responses" class="w-full px-3.5 py-2 rounded-xl bg-white border border-peach text-xs font-mono" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-ink mb-1">Google Drive Shared Folder URL</label>
+            <input id="gdrive-folder-input" type="url" placeholder="https://drive.google.com/drive/folders/..." class="w-full px-3.5 py-2 rounded-xl bg-white border border-peach text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-ink mb-1">Google Apps Script Upload URL</label>
+            <input id="gdrive-script-input" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2 rounded-xl bg-white border border-peach text-xs" />
+          </div>
+        </div>
+        <div class="p-3 rounded-2xl bg-peachLight/50 border border-peach space-y-2">
+          <span class="text-xs font-bold text-ink block">Automatic Email API (EmailJS or /api/send-email)</span>
+          <input id="email-api-url-input" type="url" placeholder="http://localhost:3000/api/send-email" class="w-full px-3 py-1.5 rounded-xl bg-white border border-peach text-xs font-mono" />
+          <div class="grid grid-cols-3 gap-2">
+            <input id="emailjs-pubkey-input" type="text" placeholder="EmailJS Public Key" class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-peach text-xs font-mono" />
+            <input id="emailjs-service-input" type="text" placeholder="Service ID" class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-peach text-xs font-mono" />
+            <input id="emailjs-template-input" type="text" placeholder="Template ID" class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-peach text-xs font-mono" />
+          </div>
+        </div>
+        <button onclick="saveHostSettings()" class="w-full py-3 rounded-xl bg-peachDeep hover:bg-coralWarm text-white font-semibold text-sm shadow-soft transition">Save All Settings</button>
+        <button type="button" onclick="reopenGatekeeper()" class="w-full py-2.5 rounded-xl bg-peachLight hover:bg-peach text-ink font-semibold text-xs transition">Replay Gatekeeper Intro ↩️</button>
+      </div>
+    </div>
+  </div>
+
+  <main id="top" class="max-w-4xl mx-auto px-4 sm:px-6 pt-10 pb-24 space-y-24">
+    <!-- 1. HERO -->
+    <section class="text-center pt-6 sm:pt-12 pb-4 relative">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-peachLight border border-peach text-xs font-semibold text-peachDeep mb-6 shadow-sm">
+        <span>✨ Official Digital Invite</span><span>•</span><span>Chapter 01: IRL</span>
+      </div>
+      <h1 class="font-serif text-4xl sm:text-6xl font-bold text-ink leading-[1.15] tracking-tight max-w-3xl mx-auto">
+        Plot twist: I built a whole website instead of just sending a <span class="italic text-peachDeep underline decoration-peach decoration-4 underline-offset-4">normal text.</span>
+      </h1>
+      <p class="mt-6 text-base sm:text-lg text-mutedInk max-w-xl mx-auto leading-relaxed">
+        We've talked enough online—it's officially time to see if you're just as cool in real life (spoiler: I'm 99.9% sure you are).
+      </p>
+      <div class="mt-9 flex flex-col sm:flex-row items-center justify-center gap-4">
+        <a href="#vibe-check" class="w-full sm:w-auto px-8 py-4 rounded-full bg-peachDeep hover:bg-coralWarm text-white font-semibold text-sm sm:text-base shadow-soft transition flex items-center justify-center gap-2">
+          <span>See the Plan</span><i data-lucide="arrow-down" class="w-4 h-4"></i>
+        </a>
+        <a href="#invite-builder" class="w-full sm:w-auto px-7 py-4 rounded-full glass-card hover:bg-white text-ink font-semibold text-sm sm:text-base transition flex items-center justify-center gap-2">
+          <i data-lucide="ticket" class="w-4 h-4 text-peachDeep"></i><span>Customize Your Invite</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- 2. VIBE CHECK & FLIP CARDS -->
+    <section id="vibe-check" class="scroll-mt-24 space-y-10">
+      <div class="text-center max-w-xl mx-auto">
+        <span class="text-xs font-bold uppercase tracking-widest text-peachDeep">Pre-Meet Stats</span>
+        <h2 class="font-serif text-3xl sm:text-4xl font-bold mt-1">The Pre-Meet Vibe Check</h2>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="glass-card rounded-3xl p-5 text-center shadow-glass">
+          <div class="text-2xl mb-1">💖</div>
+          <div id="vibe-excitement-stat" class="font-serif text-2xl font-bold text-peachDeep">95%</div>
+          <div class="text-xs font-semibold text-ink uppercase tracking-wider mt-0.5">Her Meet Excitement</div>
+          <p id="vibe-excitement-caption" class="text-xs text-mutedInk mt-1.5">Locked in at the entrance gate!</p>
+        </div>
+        <div class="glass-card rounded-3xl p-5 text-center shadow-glass">
+          <div class="text-2xl mb-1">📍</div>
+          <div class="font-serif text-2xl font-bold text-ink">0 → 1</div>
+          <div class="text-xs font-semibold text-peachDeep uppercase tracking-wider mt-0.5">Times Met IRL</div>
+          <p class="text-xs text-mutedInk mt-1.5">Overdue for a real-life debut.</p>
+        </div>
+        <div class="glass-card rounded-3xl p-5 text-center shadow-glass">
+          <div class="text-2xl mb-1">☕</div>
+          <div class="font-serif text-2xl font-bold text-ink">0.0%</div>
+          <div class="text-xs font-semibold text-peachDeep uppercase tracking-wider mt-0.5">Awkwardness Risk</div>
+          <p class="text-xs text-mutedInk mt-1.5">Backed by good coffee & vibes.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
+        <div onclick="this.classList.toggle('flipped')" class="flip-card flip-perspective h-56 cursor-pointer select-none">
+          <div class="flip-inner">
+            <div class="flip-front glass-card p-6 flex flex-col items-center justify-center text-center shadow-glass">
+              <div class="w-12 h-12 rounded-2xl bg-peachLight flex items-center justify-center text-peachDeep mb-4"><i data-lucide="sparkles" class="w-6 h-6"></i></div>
+              <span class="text-[11px] font-bold uppercase tracking-widest text-peachDeep">Reason #01</span>
+              <h3 class="font-serif text-xl font-bold mt-1">Your Effortless Energy</h3>
+              <span class="text-xs text-mutedInk mt-3">Tap to reveal →</span>
+            </div>
+            <div class="flip-back bg-gradient-to-br from-peach to-peachDeep text-ink p-6 flex flex-col items-center justify-center text-center shadow-soft">
+              <p class="font-serif italic text-lg leading-relaxed text-white font-medium">"Talking to you never feels like small talk. You genuinely make even a random Tuesday conversation fun."</p>
+            </div>
+          </div>
+        </div>
+        <div onclick="this.classList.toggle('flipped')" class="flip-card flip-perspective h-56 cursor-pointer select-none">
+          <div class="flip-inner">
+            <div class="flip-front glass-card p-6 flex flex-col items-center justify-center text-center shadow-glass">
+              <div class="w-12 h-12 rounded-2xl bg-peachLight flex items-center justify-center text-peachDeep mb-4"><i data-lucide="smile" class="w-6 h-6"></i></div>
+              <span class="text-[11px] font-bold uppercase tracking-widest text-peachDeep">Reason #02</span>
+              <h3 class="font-serif text-xl font-bold mt-1">Elite Sense of Humor</h3>
+              <span class="text-xs text-mutedInk mt-3">Tap to reveal →</span>
+            </div>
+            <div class="flip-back bg-gradient-to-br from-peach to-peachDeep text-ink p-6 flex flex-col items-center justify-center text-center shadow-soft">
+              <p class="font-serif italic text-lg leading-relaxed text-white font-medium">"I need to verify in person if your comedic timing is really this sharp without a keyboard."</p>
+            </div>
+          </div>
+        </div>
+        <div onclick="this.classList.toggle('flipped')" class="flip-card flip-perspective h-56 cursor-pointer select-none">
+          <div class="flip-inner">
+            <div class="flip-front glass-card p-6 flex flex-col items-center justify-center text-center shadow-glass">
+              <div class="w-12 h-12 rounded-2xl bg-peachLight flex items-center justify-center text-peachDeep mb-4"><i data-lucide="compass" class="w-6 h-6"></i></div>
+              <span class="text-[11px] font-bold uppercase tracking-widest text-peachDeep">Reason #03</span>
+              <h3 class="font-serif text-xl font-bold mt-1">Curiosity & Good Taste</h3>
+              <span class="text-xs text-mutedInk mt-3">Tap to reveal →</span>
+            </div>
+            <div class="flip-back bg-gradient-to-br from-peach to-peachDeep text-ink p-6 flex flex-col items-center justify-center text-center shadow-soft">
+              <p class="font-serif italic text-lg leading-relaxed text-white font-medium">"Whether it's music, random deep thoughts, or food recs—you're easily one of the coolest people I've met."</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. HANGOUT INVITATION CARD BUILDER & MAP -->
+    <section id="invite-builder" class="scroll-mt-24 space-y-8">
+      <div class="text-center max-w-xl mx-auto">
+        <span class="text-xs font-bold uppercase tracking-widest text-peachDeep">Step 01 • Design Your Pass</span>
+        <h2 class="font-serif text-3xl sm:text-4xl font-bold mt-1">Build Your Hangout Invitation Card</h2>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div class="lg:col-span-7 glass-card rounded-3xl p-6 sm:p-8 shadow-glass space-y-6">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-mutedInk mb-3">1. Choose the Vibe & Search Spot</label>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <button type="button" onclick="selectVibe('☕ Cozy Coffee & Bookstore Walk', 'Cafe & Bookshop')" class="vibe-btn active-vibe text-left p-3.5 rounded-2xl border-2 border-peachDeep bg-peachLight/70 transition">
+                <div class="text-xl mb-1">☕</div>
+                <div class="font-semibold text-xs text-ink">Coffee & Books</div>
+                <div class="text-[11px] text-mutedInk mt-0.5">Zero pressure, super chill</div>
+              </button>
+              <button type="button" onclick="selectVibe('🍦 Gelato & Sunset Stroll', 'Gelato & Park Walk')" class="vibe-btn text-left p-3.5 rounded-2xl border border-peach bg-white/70 hover:bg-peachLight/40 transition">
+                <div class="text-xl mb-1">🍦</div>
+                <div class="font-semibold text-xs text-ink">Ice Cream & Stroll</div>
+                <div class="text-[11px] text-mutedInk mt-0.5">Sweet & easy to chat</div>
+              </button>
+              <button type="button" onclick="selectVibe('🎲 Her Wildcard Pick', 'Your Favorite Spot')" class="vibe-btn text-left p-3.5 rounded-2xl border border-peach bg-white/70 hover:bg-peachLight/40 transition">
+                <div class="text-xl mb-1">🎲</div>
+                <div class="font-semibold text-xs text-ink">Your Wildcard</div>
+                <div class="text-[11px] text-mutedInk mt-0.5">You pick your comfort zone</div>
+              </button>
+            </div>
+
+            <div class="mt-4 p-4 rounded-2xl bg-peachLight/55 border border-peach space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-ink flex items-center gap-1.5">
+                  <i data-lucide="map-pin" class="w-3.5 h-3.5 text-peachDeep"></i>
+                  <span>Search or Pin Your Choice of Place</span>
+                </span>
+                <span id="map-selected-badge" class="text-[11px] font-semibold text-peachDeep truncate max-w-[180px]">Cafe & Bookshop</span>
+              </div>
+              <div class="flex gap-2">
+                <input id="place-search-input" type="text" onkeydown="if(event.key==='Enter'){event.preventDefault(); searchPlacesOnMap();}" placeholder="Search café, park, mall, or area..." class="flex-1 px-3.5 py-2 rounded-xl bg-white border border-peach focus:outline-none focus:border-peachDeep text-xs" />
+                <button type="button" onclick="searchPlacesOnMap()" class="px-4 py-2 rounded-xl bg-peachDeep hover:bg-coralWarm text-white font-semibold text-xs transition">Search</button>
+              </div>
+              <div id="place-search-results" class="hidden space-y-1.5 max-h-36 overflow-y-auto bg-white/95 rounded-xl p-2 border border-peach"></div>
+              <div id="vibe-map"></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-mutedInk mb-1.5">2. Date</label>
+              <input id="meet-date" type="date" oninput="updateCardPreview(); syncVaultEndTime();" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-peach text-sm text-ink" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-mutedInk mb-1.5">Start Time</label>
+              <input id="meet-start" type="time" value="17:00" oninput="updateCardPreview()" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-peach text-sm text-ink" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-mutedInk mb-1.5">End Time</label>
+              <input id="meet-end" type="time" value="19:00" oninput="updateCardPreview(); syncVaultEndTime();" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-peach text-sm text-ink" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-mutedInk mb-1.5">3. Nickname / Your Name</label>
+              <input id="guest-name" type="text" oninput="updateCardPreview()" placeholder="e.g. Sunshine, Ace, or your name ✨" class="w-full px-4 py-2.5 rounded-xl bg-white border border-peach text-sm text-ink" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-mutedInk mb-1.5">4. Your Email (To Receive Pass)</label>
+              <input id="guest-email" type="email" placeholder="you@email.com" class="w-full px-4 py-2.5 rounded-xl bg-white border border-peach text-sm text-ink" />
+            </div>
+          </div>
+
+          <div class="pt-1 flex flex-col sm:flex-row gap-3">
+            <button type="button" onclick="sendHangoutInvite()" class="flex-1 py-3.5 px-6 rounded-2xl bg-peachDeep hover:bg-coralWarm text-white font-semibold text-sm shadow-soft transition flex items-center justify-center gap-2">
+              <i data-lucide="send" class="w-4 h-4"></i>
+              <span>Send Official Invite & Save Pass</span>
+            </button>
+            <button type="button" onclick="downloadCalendarICS()" class="py-3.5 px-4 rounded-2xl bg-peachLight hover:bg-peach border border-peach text-ink font-semibold text-xs transition flex items-center justify-center gap-1.5">
+              <i data-lucide="calendar-plus" class="w-4 h-4 text-peachDeep"></i>
+              <span>.ICS Calendar</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Boarding Pass -->
+        <div class="lg:col-span-5">
+          <div class="bg-white rounded-3xl border-2 border-peach shadow-soft overflow-hidden">
+            <div class="bg-gradient-to-r from-peachLight via-peach to-peachDeep/40 px-6 py-4 flex items-center justify-between border-b border-peach">
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-peachDeep block">Boarding Pass • First Meet</span>
+                <h3 class="font-serif text-lg font-bold text-ink">VIP Hangout Ticket</h3>
+              </div>
+              <div class="w-10 h-10 rounded-full bg-white/80 flex items-center justify-center text-lg shadow-sm">🍑</div>
+            </div>
+            <div class="p-6 space-y-4">
+              <div class="flex justify-between items-start gap-4">
+                <div>
+                  <span class="text-[10px] uppercase tracking-wider text-mutedInk font-semibold">Nickname / Guest</span>
+                  <p id="card-guest-name" class="font-serif text-xl font-bold text-ink mt-0.5">Future Favorite Person</p>
+                </div>
+                <div class="text-right">
+                  <span class="text-[10px] uppercase tracking-wider text-mutedInk font-semibold">Hosted By</span>
+                  <p id="card-host-name" class="font-semibold text-sm text-peachDeep mt-0.5">Your Online Friend</p>
+                </div>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-peachLight/60 border border-peach/80">
+                <span class="text-[10px] uppercase tracking-wider text-peachDeep font-bold">Selected Vibe & Spot</span>
+                <p id="card-vibe" class="font-semibold text-sm text-ink mt-0.5">☕ Cozy Coffee & Bookstore Walk</p>
+                <p id="card-location" class="text-xs text-mutedInk mt-0.5 flex items-center gap-1">
+                  <i data-lucide="map-pin" class="w-3 h-3 text-peachDeep"></i><span>Cafe & Bookshop</span>
+                </p>
+              </div>
+              <div class="grid grid-cols-2 gap-3 text-xs">
+                <div class="p-3 rounded-xl bg-cream border border-peach/60">
+                  <span class="text-[10px] uppercase tracking-wider text-mutedInk block">Date</span>
+                  <strong id="card-date" class="text-ink font-semibold mt-0.5 block">This Weekend</strong>
+                </div>
+                <div class="p-3 rounded-xl bg-cream border border-peach/60">
+                  <span class="text-[10px] uppercase tracking-wider text-mutedInk block">Time Window</span>
+                  <strong id="card-time" class="text-ink font-semibold mt-0.5 block">5:00 PM – 7:00 PM</strong>
+                </div>
+              </div>
+            </div>
+            <div class="ticket-cutout border-t border-dashed border-peach px-6 py-4 bg-cream/70 flex items-center justify-between">
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-widest text-mutedInk block">Status</span>
+                <span id="card-status" class="text-xs font-bold text-peachDeep">Awaiting Your RSVP ✨</span>
+              </div>
+              <div class="font-mono text-[11px] tracking-widest text-mutedInk bg-white px-3 py-1 rounded-lg border border-peach">MEET-001-IRL</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. TIME-LOCKED SECRET WISH & POST-MEET VAULT -->
+    <section id="secret-vault" class="scroll-mt-24 space-y-8">
+      <div class="text-center max-w-2xl mx-auto">
+        <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-peachLight border border-peach text-xs font-semibold text-peachDeep mb-2">
+          <i data-lucide="lock" class="w-3.5 h-3.5"></i><span>100% Confidential • Time-Locked Vault</span>
+        </div>
+        <h2 class="font-serif text-3xl sm:text-4xl font-bold mt-1">Your Secret Wish & Post-Meet Capsule</h2>
+      </div>
+
+      <div id="vault-form-card" class="glass-card rounded-3xl p-6 sm:p-9 shadow-glass space-y-6">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="space-y-2">
+            <label class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ink">
+              <span class="w-6 h-6 rounded-full bg-peachLight text-peachDeep flex items-center justify-center text-xs">1</span>
+              <span>Make a Secret Wish</span>
+            </label>
+            <textarea id="secret-wish-text" rows="3" placeholder="Write a secret wish, prediction, or note..." class="w-full px-4 py-3 rounded-2xl bg-white border border-peach text-sm text-ink"></textarea>
+          </div>
+          <div class="space-y-2">
+            <label class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ink">
+              <span class="w-6 h-6 rounded-full bg-peachLight text-peachDeep flex items-center justify-center text-xs">⏰</span>
+              <span>Exact Date & Time to Unlock Wish</span>
+            </label>
+            <input id="wish-unlock-datetime" type="datetime-local" class="w-full px-4 py-3 rounded-2xl bg-white border border-peach text-sm text-ink" />
+          </div>
+        </div>
+
+        <hr class="border-peach/60" />
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="space-y-2">
+            <label class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ink">
+              <span class="w-6 h-6 rounded-full bg-peachLight text-peachDeep flex items-center justify-center text-xs">2</span>
+              <span>What do you expect me to bring for you?</span>
+            </label>
+            <input id="expected-gift" type="text" placeholder="e.g. Iced matcha, dark chocolate, a handwritten note..." class="w-full px-4 py-3 rounded-2xl bg-white border border-peach text-sm text-ink" />
+          </div>
+          <div class="space-y-2">
+            <label class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ink">
+              <span class="w-6 h-6 rounded-full bg-peachLight text-peachDeep flex items-center justify-center text-xs">3</span>
+              <span>How do you expect this meet is going to be?</span>
+            </label>
+            <textarea id="meet-expectation" rows="2" placeholder="Honest thoughts! Laughing nonstop, slightly nervous at first..." class="w-full px-4 py-3 rounded-2xl bg-white border border-peach text-sm text-ink"></textarea>
+          </div>
+        </div>
+
+        <div class="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4 bg-peachLight/50 p-4 rounded-2xl border border-peach">
+          <div class="flex items-center gap-3 text-xs text-mutedInk">
+            <i data-lucide="shield-check" class="w-5 h-5 text-peachDeep shrink-0"></i>
+            <span>Encrypted in your time-capsule until our meet window ends.</span>
+          </div>
+          <button type="button" onclick="sealSecretVault()" class="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-ink hover:bg-ink/90 text-cream font-semibold text-sm shadow-soft transition flex items-center justify-center gap-2 shrink-0">
+            <i data-lucide="lock" class="w-4 h-4 text-peach"></i>
+            <span>Seal Confidential Capsule</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Sealed Vault View -->
+      <div id="vault-sealed-card" class="hidden glass-card rounded-3xl p-6 sm:p-9 shadow-soft border-2 border-peach space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-peach/70 pb-5">
+          <div>
+            <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-peachDeep">
+              <i data-lucide="lock" class="w-3.5 h-3.5"></i> Capsule Sealed & Time-Locked
+            </span>
+            <h3 class="font-serif text-2xl font-bold text-ink mt-1">Confidential Answers Locked</h3>
+          </div>
+          <button type="button" onclick="resetVault()" class="text-xs font-semibold text-mutedInk hover:text-peachDeep underline">Edit Sealed Answers</button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="p-5 rounded-2xl bg-white border border-peach space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-peachDeep">✨ Secret Wish</span>
+              <span id="wish-timer-badge" class="text-xs font-mono font-semibold px-2.5 py-1 rounded-full bg-peachLight text-ink">Locked</span>
+            </div>
+            <div id="wish-locked-box" class="p-4 rounded-xl bg-cream border border-dashed border-peach text-center space-y-1.5">
+              <div class="text-2xl">⏳</div>
+              <p class="text-xs font-semibold text-ink">Sealed until <span id="wish-target-label" class="text-peachDeep"></span></p>
+            </div>
+            <div id="wish-unlocked-box" class="hidden p-4 rounded-xl bg-peachLight/70 border border-peach">
+              <p id="revealed-wish-content" class="font-serif italic text-base text-ink"></p>
+            </div>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-white border border-peach space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-peachDeep">📬 Post-Meet Host Mail</span>
+              <span id="meet-timer-badge" class="text-xs font-mono font-semibold px-2.5 py-1 rounded-full bg-peachLight text-ink">Locked</span>
+            </div>
+            <div id="host-locked-box" class="p-4 rounded-xl bg-cream border border-dashed border-peach text-center space-y-2">
+              <div class="text-2xl">🤐</div>
+              <p class="text-xs font-semibold text-ink">Confidential answers stay hidden until meet ends.</p>
+              <button type="button" onclick="triggerPostMeetDispatch(true)" class="mt-1 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-peachLight hover:bg-peach text-[11px] font-semibold text-ink transition">
+                <i data-lucide="send" class="w-3 h-3 text-peachDeep"></i><span>Preview / Dispatch Now</span>
+              </button>
+            </div>
+            <div id="host-unlocked-box" class="hidden p-4 rounded-xl bg-peachLight/70 border border-peach space-y-2 text-xs">
+              <div><strong class="text-peachDeep">Expected to bring:</strong> <span id="revealed-gift" class="text-ink"></span></div>
+              <div><strong class="text-peachDeep">Meet expectation:</strong> <span id="revealed-expectation" class="text-ink"></span></div>
+              <button type="button" onclick="triggerPostMeetDispatch(false)" class="mt-2 w-full py-2 rounded-xl bg-peachDeep text-white font-semibold text-xs flex items-center justify-center gap-1.5">
+                <i data-lucide="mail" class="w-3.5 h-3.5"></i><span>Send Confidential Mail Now</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. PLAYFUL FINALE -->
+    <section id="big-question" class="scroll-mt-24">
+      <div class="glass-card rounded-[2rem] p-8 sm:p-12 text-center shadow-soft border-2 border-peach relative overflow-hidden">
+        <span class="text-xs font-bold uppercase tracking-widest text-peachDeep">The Official Verdict</span>
+        <h2 class="font-serif text-3xl sm:text-5xl font-bold text-ink mt-2 max-w-xl mx-auto leading-tight">
+          So... are we officially locking in our first meet?
+        </h2>
+        <div id="finale-buttons" class="mt-8 flex flex-wrap items-center justify-center gap-4 min-h-[64px] relative">
+          <button type="button" onclick="acceptHangout()" class="px-9 py-4 rounded-full bg-peachDeep hover:bg-coralWarm text-white font-bold text-base shadow-soft transition transform hover:scale-105 flex items-center gap-2 z-10">
+            <span>Yes, let's do it! 🥂</span>
+          </button>
+          <button id="dodge-no-btn" type="button" onmouseover="dodgeButton()" onclick="dodgeButton()" class="px-7 py-4 rounded-full bg-white border border-peach text-mutedInk font-semibold text-sm transition-all duration-200 select-none">
+            No thanks
+          </button>
+        </div>
+        <div id="finale-accepted" class="hidden mt-8 p-6 rounded-2xl bg-peachLight/80 border border-peach max-w-md mx-auto space-y-2">
+          <div class="text-3xl">🎉🍑✨</div>
+          <h3 class="font-serif text-2xl font-bold text-ink">It's officially a plan!</h3>
+          <p class="text-xs sm:text-sm text-mutedInk">Make sure you hit <strong>Send Official Invite</strong> on your boarding pass above!</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. POLAROID PHOTO & VIDEO MEMORY WALL + GOOGLE DRIVE -->
+    <section id="memories" class="scroll-mt-24 space-y-8">
+      <div class="text-center max-w-xl mx-auto">
+        <span class="text-xs font-bold uppercase tracking-widest text-peachDeep">Chapter 01 Gallery • Google Drive</span>
+        <h2 class="font-serif text-3xl sm:text-4xl font-bold mt-1">Our First-Meet Photo & Video Wall</h2>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-3">
+        <a id="open-gdrive-folder-btn" href="https://drive.google.com/drive/my-drive" target="_blank" rel="noopener" class="px-5 py-2.5 rounded-full bg-white hover:bg-peachLight border border-peach text-ink font-semibold text-xs shadow-sm transition inline-flex items-center gap-2">
+          <i data-lucide="folder-open" class="w-4 h-4 text-peachDeep"></i><span>Open Shared Google Drive Folder</span>
+        </a>
+        <button type="button" onclick="toggleDriveLinkDrawer()" class="px-5 py-2.5 rounded-full bg-peachLight hover:bg-peach border border-peach text-ink font-semibold text-xs transition inline-flex items-center gap-2">
+          <i data-lucide="link" class="w-4 h-4 text-peachDeep"></i><span>Attach Google Drive Photo / Video Link</span>
+        </button>
+      </div>
+
+      <div id="gdrive-link-drawer" class="hidden glass-card rounded-2xl p-4 sm:p-5 border border-peach max-w-2xl mx-auto space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <input id="gdrive-file-url" type="url" placeholder="https://drive.google.com/file/d/.../view" class="sm:col-span-6 px-3.5 py-2 rounded-xl bg-white border border-peach text-xs" />
+          <select id="gdrive-media-type" class="sm:col-span-2 px-2.5 py-2 rounded-xl bg-white border border-peach text-xs">
+            <option value="image">Photo</option>
+            <option value="video">Video</option>
+          </select>
+          <input id="gdrive-caption-input" type="text" placeholder="Caption..." class="sm:col-span-4 px-3.5 py-2 rounded-xl bg-white border border-peach text-xs" />
+        </div>
+        <button type="button" onclick="addGoogleDriveLinkPolaroid()" class="w-full py-2.5 rounded-xl bg-peachDeep hover:bg-coralWarm text-white font-semibold text-xs">Pin Google Drive Memory to Wall ✨</button>
+      </div>
+
+      <div id="drop-zone" onclick="document.getElementById('media-upload').click()" class="glass-card border-2 border-dashed border-peachDeep/60 hover:border-peachDeep rounded-3xl p-8 text-center cursor-pointer transition hover:bg-peachLight/30 group">
+        <input id="media-upload" type="file" accept="image/*,video/*" multiple class="hidden" onchange="handleMediaFiles(this.files)" />
+        <div class="w-14 h-14 rounded-2xl bg-peachLight text-peachDeep flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition">
+          <i data-lucide="camera" class="w-7 h-7"></i>
+        </div>
+        <h3 class="font-serif text-xl font-bold text-ink">Drop Photos or Videos of Our Meet Here</h3>
+        <p class="text-xs text-mutedInk mt-1">Supports JPG, PNG, MP4, MOV • Auto-syncs to Google Drive if configured</p>
+      </div>
+
+      <div id="polaroid-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7 pt-2">
+        <div class="bg-white p-4 pb-6 rounded-2xl shadow-polaroid border border-peach/40 transform -rotate-1 hover:rotate-0 transition duration-300">
+          <div class="aspect-square rounded-xl bg-gradient-to-br from-peachLight via-peach/60 to-[#FAD2E1]/60 flex flex-col items-center justify-center text-center p-6 border border-peach/40">
+            <span class="text-4xl mb-2">☕📸</span>
+            <p class="font-serif italic text-sm text-ink font-medium">Reserved for our first-ever coffee selfie</p>
+          </div>
+          <div class="mt-3 px-1">
+            <p class="font-serif text-sm font-bold text-ink">Memory #01 • Coming Soon</p>
+            <p class="text-[11px] text-mutedInk mt-0.5">Upload a photo above to replace or add to the wall!</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEYS = {
+      HOST: 'first_meet_host_cfg_v3',
+      VAULT: 'first_meet_secret_vault_v3',
+      GATE: 'first_meet_gatekeeper_v3'
+    };
+
+    let selectedVibe = '☕ Cozy Coffee & Bookstore Walk';
+    let selectedLocation = 'Cafe & Bookshop';
+    let selectedCoords = { lat: 28.6315, lng: 77.2167 };
+    let excitementPercent = 95;
+    let dodgeCount = 0;
+    let vibeMap = null;
+    let vibeMarker = null;
+
+    function getHostConfig() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEYS.HOST)) || {
+          name: 'Your Online Friend',
+          email: '',
+          renderApiUrl: window.location.origin + '/api/responses',
+          gdriveFolderUrl: '',
+          gdriveScriptUrl: '',
+          emailApiUrl: window.location.origin + '/api/send-email',
+          emailjsPublicKey: '',
+          emailjsServiceId: '',
+          emailjsTemplateId: ''
+        };
+      } catch (e) {
+        return { name: 'Your Online Friend', email: '', renderApiUrl: '', gdriveFolderUrl: '', gdriveScriptUrl: '', emailApiUrl: '', emailjsPublicKey: '', emailjsServiceId: '', emailjsTemplateId: '' };
+      }
+    }
+
+    function showToast(title, msg) {
+      const banner = document.getElementById('toast-banner');
+      document.getElementById('toast-title').textContent = title;
+      document.getElementById('toast-msg').textContent = msg;
+      banner.classList.remove('translate-y-24', 'opacity-0');
+      setTimeout(() => banner.classList.add('translate-y-24', 'opacity-0'), 4500);
+    }
+
+    function handleGateYes(step) {
+      if (step === 1) {
+        document.getElementById('gate-step-1').classList.add('hidden');
+        document.getElementById('gate-step-2').classList.remove('hidden');
+        document.getElementById('gate-step-pill').textContent = 'Security Check • Step 2 of 3';
+      } else if (step === 2) {
+        document.getElementById('gate-step-2').classList.add('hidden');
+        document.getElementById('gate-step-3').classList.remove('hidden');
+        document.getElementById('gate-step-pill').textContent = 'Final Check • Step 3 of 3';
+      }
+    }
+
+    function handleGateNo() {
+      document.getElementById('gate-step-1').classList.add('hidden');
+      document.getElementById('gate-step-2').classList.add('hidden');
+      document.getElementById('gate-step-3').classList.add('hidden');
+      document.getElementById('gate-step-no').classList.remove('hidden');
+      document.getElementById('gate-step-pill').textContent = 'Caught You Off Guard! 😉';
+    }
+
+    function resetGateToStep1() {
+      document.getElementById('gate-step-no').classList.add('hidden');
+      document.getElementById('gate-step-2').classList.add('hidden');
+      document.getElementById('gate-step-3').classList.add('hidden');
+      document.getElementById('gate-step-1').classList.remove('hidden');
+      document.getElementById('gate-step-pill').textContent = 'Security Check • Step 1 of 3';
+    }
+
+    function updateExcitementMeter(val) {
+      excitementPercent = Number(val);
+      document.getElementById('meter-value-display').textContent = excitementPercent;
+      const emojiEl = document.getElementById('meter-emoji');
+      const labelEl = document.getElementById('meter-reaction-label');
+      if (excitementPercent < 40) { emojiEl.textContent = '��'; labelEl.textContent = 'Playing hard to get, huh?'; }
+      else if (excitementPercent < 75) { emojiEl.textContent = '🙂'; labelEl.textContent = 'Solid! Good coffee will raise it to 100%.'; }
+      else if (excitementPercent < 100) { emojiEl.textContent = '🤩'; labelEl.textContent = 'Super hyped for this! ✨'; }
+      else if (excitementPercent === 100) { emojiEl.textContent = '💖'; labelEl.textContent = '100% locked in! Best answer possible.'; }
+      else { emojiEl.textContent = '🚀'; labelEl.textContent = '110%?! Off the charts! Let’s plan this right now!'; }
+    }
+
+    function setExcitementPreset(val) {
+      document.getElementById('excitement-slider').value = val;
+      updateExcitementMeter(val);
+    }
+
+    function unlockMainWebsite() {
+      localStorage.setItem(STORAGE_KEYS.GATE, JSON.stringify({ unlocked: true, excitementPercent }));
+      applyExcitementToPage(excitementPercent);
+      const overlay = document.getElementById('gatekeeper-overlay');
+      overlay.classList.add('opacity-0', 'pointer-events-none');
+      document.body.classList.remove('overflow-hidden');
+      setTimeout(() => overlay.classList.add('hidden'), 650);
+      if (typeof confetti === 'function') {
+        confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 }, colors: ['#FFD6BA', '#F4978E', '#F08080'] });
+      }
+      setTimeout(() => { if (vibeMap) vibeMap.invalidateSize(); }, 400);
+      showToast('Invite Unlocked! ✨', `Excitement score (${excitementPercent}%) saved!`);
+    }
+
+    function reopenGatekeeper() {
+      closeHostSettings();
+      resetGateToStep1();
+      const overlay = document.getElementById('gatekeeper-overlay');
+      overlay.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
+      document.body.classList.add('overflow-hidden');
+    }
+
+    function applyExcitementToPage(pct) {
+      document.getElementById('vibe-excitement-stat').textContent = `${pct}%`;
+    }
+
+    function initVibeMap() {
+      const mapEl = document.getElementById('vibe-map');
+      if (!mapEl || typeof L === 'undefined') return;
+      vibeMap = L.map('vibe-map', { zoomControl: true }).setView([selectedCoords.lat, selectedCoords.lng], 13);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap', maxZoom: 19
+      }).addTo(vibeMap);
+      const peachIcon = L.divIcon({ className: '', html: '<div class="peach-map-pin">🍑</div>', iconSize: [34, 34], iconAnchor: [17, 17] });
+      vibeMarker = L.marker([selectedCoords.lat, selectedCoords.lng], { icon: peachIcon, draggable: true }).addTo(vibeMap);
+      vibeMarker.on('dragend', async (e) => {
+        const pos = e.target.getLatLng();
+        selectedCoords = { lat: pos.lat, lng: pos.lng };
+        await reverseGeocodePin(pos.lat, pos.lng);
+      });
+      vibeMap.on('click', async (e) => {
+        selectedCoords = { lat: e.latlng.lat, lng: e.latlng.lng };
+        vibeMarker.setLatLng(e.latlng);
+        await reverseGeocodePin(e.latlng.lat, e.latlng.lng);
+      });
+    }
+
+    async function reverseGeocodePin(lat, lng) {
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`);
+        const data = await res.json();
+        const shortName = data.name || (data.display_name ? data.display_name.split(',').slice(0, 2).join(', ') : `Pinned Spot (${lat.toFixed(3)}, ${lng.toFixed(3)})`);
+        setChosenPlace(shortName, lat, lng, false);
+      } catch (err) {
+        setChosenPlace(`Pinned Spot (${lat.toFixed(3)}, ${lng.toFixed(3)})`, lat, lng, false);
+      }
+    }
+
+    async function searchPlacesOnMap() {
+      const q = document.getElementById('place-search-input').value.trim();
+      const resultsBox = document.getElementById('place-search-results');
+      if (!q) return;
+      resultsBox.classList.remove('hidden');
+      resultsBox.innerHTML = '<div class="text-xs text-mutedInk px-2 py-1">Searching places...</div>';
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(q)}`);
+        const places = await res.json();
+        if (!places.length) {
+          resultsBox.innerHTML = '<div class="text-xs text-mutedInk px-2 py-1">No matching spot found. Click on the map to drop a pin!</div>';
+          return;
+        }
+        resultsBox.innerHTML = '';
+        places.forEach((p) => {
+          const shortTitle = p.display_name.split(',').slice(0, 2).join(', ');
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'w-full text-left px-3 py-2 rounded-lg hover:bg-peachLight text-xs transition flex items-start gap-2';
+          btn.innerHTML = `<span class="text-peachDeep mt-0.5">📍</span><span><strong class="text-ink block">${shortTitle}</strong><span class="text-[11px] text-mutedInk line-clamp-1">${p.display_name}</span></span>`;
+          btn.onclick = () => {
+            setChosenPlace(shortTitle, parseFloat(p.lat), parseFloat(p.lon), true);
+            resultsBox.classList.add('hidden');
+          };
+          resultsBox.appendChild(btn);
+        });
+      } catch (e) {
+        resultsBox.innerHTML = '<div class="text-xs text-peachDeep px-2 py-1">Search unavailable offline. Tap the map directly!</div>';
+      }
+    }
+
+    function setChosenPlace(placeName, lat, lng, panMap = true) {
+      selectedLocation = placeName;
+      selectedCoords = { lat, lng };
+      document.getElementById('map-selected-badge').textContent = placeName;
+      document.getElementById('card-location').innerHTML = `<i data-lucide="map-pin" class="w-3 h-3 text-peachDeep"></i><span>${placeName}</span>`;
+      if (vibeMap && vibeMarker) {
+        vibeMarker.setLatLng([lat, lng]);
+        if (panMap) vibeMap.setView([lat, lng], 15);
+      }
+      lucide.createIcons();
+    }
+
+    function selectVibe(vibeLabel, locationLabel) {
+      selectedVibe = vibeLabel;
+      document.querySelectorAll('.vibe-btn').forEach(btn => {
+        btn.classList.remove('border-2', 'border-peachDeep', 'bg-peachLight/70');
+        btn.classList.add('border', 'border-peach', 'bg-white/70');
+      });
+      event.currentTarget.classList.remove('border', 'border-peach', 'bg-white/70');
+      event.currentTarget.classList.add('border-2', 'border-peachDeep', 'bg-peachLight/70');
+      if (!document.getElementById('place-search-input').value.trim()) {
+        selectedLocation = locationLabel;
+        document.getElementById('map-selected-badge').textContent = locationLabel;
+      }
+      updateCardPreview();
+    }
+
+    function formatTime12(time24) {
+      if (!time24) return '';
+      const [hStr, mStr] = time24.split(':');
+      let h = parseInt(hStr, 10);
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      h = h % 12 || 12;
+      return `${h}:${mStr} ${ampm}`;
+    }
+
+    function updateCardPreview() {
+      const name = document.getElementById('guest-name').value.trim() || 'Future Favorite Person';
+      const dateVal = document.getElementById('meet-date').value;
+      const startVal = document.getElementById('meet-start').value;
+      const endVal = document.getElementById('meet-end').value;
+      document.getElementById('card-guest-name').textContent = name;
+      document.getElementById('card-vibe').textContent = selectedVibe;
+      document.getElementById('card-location').innerHTML = `<i data-lucide="map-pin" class="w-3 h-3 text-peachDeep"></i><span>${selectedLocation}</span>`;
+      if (dateVal) {
+        const d = new Date(dateVal + 'T00:00:00');
+        document.getElementById('card-date').textContent = d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+      }
+      if (startVal && endVal) {
+        document.getElementById('card-time').textContent = `${formatTime12(startVal)} – ${formatTime12(endVal)}`;
+      }
+      lucide.createIcons();
+    }
+
+    async function syncToRenderDatabase(payload) {
+      const cfg = getHostConfig();
+      const endpoint = (cfg.renderApiUrl || '').trim();
+      if (!endpoint) return false;
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        return res.ok;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    async function dispatchEmailViaAPI({ toEmail, toName, subject, message }) {
+      const cfg = getHostConfig();
+      if (cfg.emailjsPublicKey && cfg.emailjsServiceId && cfg.emailjsTemplateId) {
+        try {
+          const res = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              service_id: cfg.emailjsServiceId,
+              template_id: cfg.emailjsTemplateId,
+              user_id: cfg.emailjsPublicKey,
+              template_params: { to_email: toEmail, to_name: toName || 'Friend', subject, message }
+            })
+          });
+          if (res.ok) return { ok: true, provider: 'EmailJS API' };
+        } catch (e) {}
+      }
+      if (cfg.emailApiUrl) {
+        try {
+          const res = await fetch(cfg.emailApiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ to_email: toEmail, to_name: toName, subject, message })
+          });
+          if (res.ok) return { ok: true, provider: 'Backend Email API' };
+        } catch (e) {}
+      }
+      return { ok: false };
+    }
+
+    async function sendHangoutInvite() {
+      const guestEmail = document.getElementById('guest-email').value.trim();
+      const guestName = document.getElementById('guest-name').value.trim() || 'Friend';
+      const dateText = document.getElementById('card-date').textContent;
+      const timeText = document.getElementById('card-time').textContent;
+      const cfg = getHostConfig();
+
+      if (!guestEmail || !guestEmail.includes('@')) {
+        showToast('Email Needed ✉️', 'Enter your email address so we can send your boarding pass!');
+        document.getElementById('guest-email').focus();
+        return;
+      }
+
+      document.getElementById('card-status').textContent = 'Confirmed & Sent! ✅';
+      if (typeof confetti === 'function') {
+        confetti({ particleCount: 75, spread: 60, origin: { y: 0.7 }, colors: ['#FFD6BA', '#F4978E', '#F08080'] });
+      }
+
+      await syncToRenderDatabase({
+        event_type: 'hangout_invite_sent',
+        nickname_or_name: guestName,
+        guest_email: guestEmail,
+        excitement_pct: excitementPercent,
+        selected_vibe: selectedVibe,
+        chosen_place_name: selectedLocation,
+        chosen_place_coords: selectedCoords,
+        meet_date: document.getElementById('meet-date').value,
+        meet_start_time: document.getElementById('meet-start').value,
+        meet_end_time: document.getElementById('meet-end').value
+      });
+
+      const subject = `🍑 VIP Boarding Pass: Our First Hangout (${dateText})`;
+      const body = `Hey ${guestName}!\n\nYour official First-Time Hangout Boarding Pass is locked in:\n\n• Excitement Meter: ${excitementPercent}%\n• Vibe: ${selectedVibe}\n• Spot: ${selectedLocation} (https://maps.google.com/?q=${selectedCoords.lat},${selectedCoords.lng})\n• Date: ${dateText}\n• Time: ${timeText}\n• Host: ${cfg.name || 'Your Online Friend'}\n\nCan't wait to finally meet you IRL! ✨`;
+
+      const apiResult = await dispatchEmailViaAPI({ toEmail: guestEmail, toName: guestName, subject, message: body });
+      if (apiResult.ok) {
+        showToast('Invite Sent Automatically! 💌', `Boarding pass emailed to ${guestEmail} via ${apiResult.provider}!`);
+      } else {
+        showToast('Pass Saved to DB! 🎫', `Saved! Configure EmailJS or RESEND_API_KEY in .env to auto-email ${guestEmail}.`);
+      }
+    }
+
+    function downloadCalendarICS() {
+      const dateVal = document.getElementById('meet-date').value || new Date().toISOString().slice(0, 10);
+      const startVal = (document.getElementById('meet-start').value || '17:00').replace(':', '') + '00';
+      const endVal = (document.getElementById('meet-end').value || '19:00').replace(':', '') + '00';
+      const cleanDate = dateVal.replace(/-/g, '');
+      const icsContent = [
+        'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//First Meet Hangout//EN', 'BEGIN:VEVENT',
+        `DTSTART:${cleanDate}T${startVal}`, `DTEND:${cleanDate}T${endVal}`,
+        `SUMMARY:First Meet Hangout: ${selectedVibe}`,
+        `DESCRIPTION:First-time IRL hangout at ${selectedLocation}!`,
+        `LOCATION:${selectedLocation}`, 'END:VEVENT', 'END:VCALENDAR'
+      ].join('\r\n');
+      const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'first-meet-hangout.ics';
+      link.click();
+      showToast('Calendar Event Ready 📅', 'Downloaded .ics invite file!');
+    }
+
+    function syncVaultEndTime() {
+      const dateVal = document.getElementById('meet-date').value;
+      const endVal = document.getElementById('meet-end').value;
+      const wishInput = document.getElementById('wish-unlock-datetime');
+      if (dateVal && endVal && !wishInput.value) wishInput.value = `${dateVal}T${endVal}`;
+    }
+
+    function getMeetEndTimestamp() {
+      const dateVal = document.getElementById('meet-date').value;
+      const endVal = document.getElementById('meet-end').value || '19:00';
+      if (!dateVal) return Date.now() + 3600000;
+      return new Date(`${dateVal}T${endVal}`).getTime();
+    }
+
+    async function sealSecretVault() {
+      const wishText = document.getElementById('secret-wish-text').value.trim();
+      const wishUnlockStr = document.getElementById('wish-unlock-datetime').value;
+      const giftText = document.getElementById('expected-gift').value.trim();
+      const expectText = document.getElementById('meet-expectation').value.trim();
+
+      if (!wishText || !wishUnlockStr || !giftText || !expectText) {
+        showToast('Complete All Fields 🔒', 'Please fill out your secret wish, unlock time, gift expectation, and meet expectation.');
+        return;
+      }
+
+      const payload = {
+        wishText,
+        wishUnlockAt: new Date(wishUnlockStr).getTime(),
+        giftText,
+        expectText,
+        meetEndAt: getMeetEndTimestamp(),
+        guestName: document.getElementById('guest-name').value.trim() || 'Your Friend',
+        guestEmail: document.getElementById('guest-email').value.trim(),
+        excitementPercent,
+        vibe: selectedVibe,
+        location: selectedLocation,
+        coords: selectedCoords,
+        dispatched: false
+      };
+
+      localStorage.setItem(STORAGE_KEYS.VAULT, JSON.stringify(payload));
+      await syncToRenderDatabase({
+        event_type: 'secret_vault_sealed',
+        nickname_or_name: payload.guestName,
+        guest_email: payload.guestEmail,
+        excitement_pct: excitementPercent,
+        selected_vibe: selectedVibe,
+        chosen_place_name: selectedLocation,
+        chosen_place_coords: selectedCoords,
+        meet_date: document.getElementById('meet-date').value,
+        meet_start_time: document.getElementById('meet-start').value,
+        meet_end_time: document.getElementById('meet-end').value,
+        secret_wish: wishText,
+        wish_unlock_at: new Date(wishUnlockStr).toISOString(),
+        expected_gift: giftText,
+        meet_expectation: expectText
+      });
+
+      showSealedVaultView(payload);
+      showToast('Capsule Sealed & Saved! 🔐', 'Confidential answers locked until after the meet ends.');
+    }
+
+    function showSealedVaultView(data) {
+      document.getElementById('vault-form-card').classList.add('hidden');
+      document.getElementById('vault-sealed-card').classList.remove('hidden');
+      document.getElementById('wish-target-label').textContent = new Date(data.wishUnlockAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      document.getElementById('revealed-wish-content').textContent = `"${data.wishText}"`;
+      document.getElementById('revealed-gift').textContent = data.giftText;
+      document.getElementById('revealed-expectation').textContent = data.expectText;
+      updateCountdowns();
+    }
+
+    function resetVault() {
+      document.getElementById('vault-sealed-card').classList.add('hidden');
+      document.getElementById('vault-form-card').classList.remove('hidden');
+    }
+
+    function formatDuration(ms) {
+      if (ms <= 0) return 'Unlocked';
+      const totalSec = Math.floor(ms / 1000);
+      const hrs = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      return `${hrs}h ${mins}m ${secs}s`;
+    }
+
+    function updateCountdowns() {
+      const raw = localStorage.getItem(STORAGE_KEYS.VAULT);
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      const now = Date.now();
+
+      const wishDiff = data.wishUnlockAt - now;
+      if (wishDiff <= 0) {
+        document.getElementById('wish-timer-badge').textContent = 'Unlocked ✨';
+        document.getElementById('wish-locked-box').classList.add('hidden');
+        document.getElementById('wish-unlocked-box').classList.remove('hidden');
+      } else {
+        document.getElementById('wish-timer-badge').textContent = formatDuration(wishDiff);
+      }
+
+      const meetDiff = data.meetEndAt - now;
+      if (meetDiff <= 0) {
+        document.getElementById('meet-timer-badge').textContent = 'Meet Ended ✅';
+        document.getElementById('host-locked-box').classList.add('hidden');
+        document.getElementById('host-unlocked-box').classList.remove('hidden');
+        if (!data.dispatched) {
+          data.dispatched = true;
+          localStorage.setItem(STORAGE_KEYS.VAULT, JSON.stringify(data));
+          triggerPostMeetDispatch(false);
+        }
+      } else {
+        document.getElementById('meet-timer-badge').textContent = formatDuration(meetDiff);
+      }
+    }
+
+    async function triggerPostMeetDispatch(isPreview) {
+      const raw = localStorage.getItem(STORAGE_KEYS.VAULT);
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      const cfg = getHostConfig();
+
+      if (isPreview) {
+        document.getElementById('host-locked-box').classList.add('hidden');
+        document.getElementById('host-unlocked-box').classList.remove('hidden');
+      }
+
+      if (!cfg.email) {
+        showToast('Host Email Missing ⚙️', 'Click Host Setup in the top bar to enter your email address first!');
+        return;
+      }
+
+      const subject = `�� Post-Meet Confidential Capsule from ${data.guestName}`;
+      const body = `Hey ${cfg.name || 'Host'},\n\nOur hangout window has officially wrapped! Here are ${data.guestName}'s confidential pre-meet answers:\n\n• Excitement Meter: ${data.excitementPercent || 95}%\n• Chosen Spot: ${data.location || 'TBD'}\n1. What she expected you to bring:\n"${data.giftText}"\n\n2. How she expected the meet to go:\n"${data.expectText}"\n\n3. Her Secret Wish:\n"${data.wishText}"\n`;
+
+      const apiResult = await dispatchEmailViaAPI({ toEmail: cfg.email, toName: cfg.name || 'Host', subject, message: body });
+      if (apiResult.ok) {
+        showToast('Confidential Capsule Mailed! 📬', `Sent to ${cfg.email} via ${apiResult.provider}!`);
+      } else {
+        showToast('Capsule Unlocked! 🔓', `Set your Email API in Host Setup or .env to auto-email ${cfg.email}.`);
+      }
+    }
+
+    function dodgeButton() {
+      const btn = document.getElementById('dodge-no-btn');
+      const labels = ['Nice try! 😉', 'Error 404: No not found', 'Are you sure??', 'Button broken, click Yes!', 'Too slow! 🍑'];
+      dodgeCount++;
+      btn.textContent = labels[dodgeCount % labels.length];
+      const x = (Math.random() - 0.5) * 180;
+      const y = (Math.random() - 0.5) * 90;
+      btn.style.transform = `translate(${x}px, ${y}px)`;
+    }
+
+    function acceptHangout() {
+      document.getElementById('dodge-no-btn').classList.add('hidden');
+      document.getElementById('finale-accepted').classList.remove('hidden');
+      if (typeof confetti === 'function') {
+        confetti({ particleCount: 110, spread: 80, origin: { y: 0.6 }, colors: ['#FFD6BA', '#F4978E', '#F08080'] });
+      }
+      showToast('Woohoo! 🎉', 'Scroll up to send your boarding pass & seal your secret wish!');
+    }
+
+    function toggleDriveLinkDrawer() {
+      document.getElementById('gdrive-link-drawer').classList.toggle('hidden');
+    }
+
+    function addGoogleDriveLinkPolaroid() {
+      const rawUrl = document.getElementById('gdrive-file-url').value.trim();
+      const mediaType = document.getElementById('gdrive-media-type').value;
+      const caption = document.getElementById('gdrive-caption-input').value.trim() || 'First Meet Memory 🍑';
+      if (!rawUrl) return;
+      const idMatch = rawUrl.match(/\/d\/([a-zA-Z0-9_-]+)/) || rawUrl.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      const fileId = idMatch ? idMatch[1] : null;
+      const grid = document.getElementById('polaroid-grid');
+      const card = document.createElement('div');
+      card.className = 'bg-white p-4 pb-6 rounded-2xl shadow-polaroid border border-peach/50 transition';
+      let mediaHtml = '';
+      if (fileId && mediaType === 'image') {
+        mediaHtml = `<img src="https://drive.google.com/uc?export=view&id=${fileId}" class="w-full h-full object-cover" />`;
+      } else if (fileId && mediaType === 'video') {
+        mediaHtml = `<iframe src="https://drive.google.com/file/d/${fileId}/preview" class="w-full h-full border-0" allow="autoplay"></iframe>`;
+      } else {
+        mediaHtml = `<a href="${rawUrl}" target="_blank" class="flex flex-col items-center justify-center h-full p-4 text-center"><span class="text-3xl mb-1">📁</span><span class="text-xs font-bold text-peachDeep underline">Open in Google Drive</span></a>`;
+      }
+      card.innerHTML = `<div class="aspect-square rounded-xl overflow-hidden bg-cream border border-peach/40">${mediaHtml}</div><div class="mt-3 px-1"><p class="font-serif text-sm font-bold text-ink">${caption}</p></div>`;
+      grid.prepend(card);
+      document.getElementById('gdrive-file-url').value = '';
+      document.getElementById('gdrive-caption-input').value = '';
+      toggleDriveLinkDrawer();
+      showToast('Pinned to Wall! 📌', 'Google Drive memory added!');
+    }
+
+    function handleMediaFiles(fileList) {
+      if (!fileList || !fileList.length) return;
+      const grid = document.getElementById('polaroid-grid');
+      Array.from(fileList).forEach((file) => {
+        const url = URL.createObjectURL(file);
+        const isVideo = file.type.startsWith('video/');
+        const card = document.createElement('div');
+        card.className = 'bg-white p-4 pb-6 rounded-2xl shadow-polaroid border border-peach/50 transition';
+        card.innerHTML = `
+          <div class="aspect-square rounded-xl overflow-hidden bg-ink/5 border border-peach/40">
+            ${isVideo ? `<video src="${url}" controls class="w-full h-full object-cover"></video>` : `<img src="${url}" class="w-full h-full object-cover" />`}
+          </div>
+          <div class="mt-3 px-1"><p class="font-serif text-sm font-bold text-ink">${file.name.replace(/\.[^/.]+$/, '')}</p></div>
+        `;
+        grid.prepend(card);
+      });
+      showToast('Memory Added! 📸', `Added ${fileList.length} item(s) to your wall.`);
+    }
+
+    function openHostSettings() {
+      const cfg = getHostConfig();
+      document.getElementById('host-name-input').value = cfg.name || '';
+      document.getElementById('host-email-input').value = cfg.email || '';
+      document.getElementById('render-api-input').value = cfg.renderApiUrl || '';
+      document.getElementById('gdrive-folder-input').value = cfg.gdriveFolderUrl || '';
+      document.getElementById('gdrive-script-input').value = cfg.gdriveScriptUrl || '';
+      document.getElementById('email-api-url-input').value = cfg.emailApiUrl || '';
+      document.getElementById('emailjs-pubkey-input').value = cfg.emailjsPublicKey || '';
+      document.getElementById('emailjs-service-input').value = cfg.emailjsServiceId || '';
+      document.getElementById('emailjs-template-input').value = cfg.emailjsTemplateId || '';
+      const modal = document.getElementById('host-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeHostSettings() {
+      const modal = document.getElementById('host-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveHostSettings() {
+      const cfg = {
+        name: document.getElementById('host-name-input').value.trim() || 'Your Online Friend',
+        email: document.getElementById('host-email-input').value.trim(),
+        renderApiUrl: document.getElementById('render-api-input').value.trim(),
+        gdriveFolderUrl: document.getElementById('gdrive-folder-input').value.trim(),
+        gdriveScriptUrl: document.getElementById('gdrive-script-input').value.trim(),
+        emailApiUrl: document.getElementById('email-api-url-input').value.trim(),
+        emailjsPublicKey: document.getElementById('emailjs-pubkey-input').value.trim(),
+        emailjsServiceId: document.getElementById('emailjs-service-input').value.trim(),
+        emailjsTemplateId: document.getElementById('emailjs-template-input').value.trim()
+      };
+      localStorage.setItem(STORAGE_KEYS.HOST, JSON.stringify(cfg));
+      document.getElementById('card-host-name').textContent = cfg.name;
+      if (cfg.gdriveFolderUrl) document.getElementById('open-gdrive-folder-btn').href = cfg.gdriveFolderUrl;
+      closeHostSettings();
+      showToast('Settings Saved ⚙️', 'Host, Render DB, Email API & Drive settings updated!');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      const cfg = getHostConfig();
+      document.getElementById('card-host-name').textContent = cfg.name || 'Your Online Friend';
+      if (cfg.gdriveFolderUrl) document.getElementById('open-gdrive-folder-btn').href = cfg.gdriveFolderUrl;
+
+      const gateState = JSON.parse(localStorage.getItem(STORAGE_KEYS.GATE) || 'null');
+      if (gateState && gateState.unlocked) {
+        excitementPercent = gateState.excitementPercent || 95;
+        applyExcitementToPage(excitementPercent);
+        document.getElementById('gatekeeper-overlay').classList.add('hidden');
+        document.body.classList.remove('overflow-hidden');
+      }
+
+      const defaultDate = new Date();
+      defaultDate.setDate(defaultDate.getDate() + 2);
+      document.getElementById('meet-date').value = defaultDate.toISOString().slice(0, 10);
+      updateCardPreview();
+      syncVaultEndTime();
+      initVibeMap();
+
+      const savedVault = localStorage.getItem(STORAGE_KEYS.VAULT);
+      if (savedVault) showSealedVaultView(JSON.parse(savedVault));
+      setInterval(updateCountdowns, 1000);
+    });
+  </script>
+</body>
+</html>
