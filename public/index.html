@@ -242,7 +242,7 @@
   <header class="sticky top-4 z-40 max-w-4xl mx-auto px-4">
     <nav class="glass-card rounded-full px-4 sm:px-6 py-2.5 shadow-glass flex items-center justify-between gap-2">
       <a href="#top" class="font-serif font-bold text-sm sm:text-base text-ink flex items-center gap-1.5">
-        <span>🍑</span><span>First Meet</span>
+        <span>✨</span><span>First Meet</span>
       </a>
       <div class="hidden sm:flex items-center gap-5 text-xs font-semibold text-mutedInk">
         <a href="#vibe-check" class="hover:text-peachDeep transition">Vibe Check</a>
@@ -494,7 +494,7 @@
                 <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-peachDeep block">Boarding Pass • First Meet</span>
                 <h3 class="font-serif text-lg font-bold text-ink">VIP Hangout Ticket</h3>
               </div>
-              <div class="w-10 h-10 rounded-full bg-white/80 flex items-center justify-center text-lg shadow-sm">🍑</div>
+              <div class="w-10 h-10 rounded-full bg-white/80 flex items-center justify-center text-lg shadow-sm">✨</div>
             </div>
             <div class="p-6 space-y-4">
               <div class="flex justify-between items-start gap-4">
@@ -661,7 +661,7 @@
           </button>
         </div>
         <div id="finale-accepted" class="hidden mt-8 p-6 rounded-2xl bg-peachLight/80 border border-peach max-w-md mx-auto space-y-2">
-          <div class="text-3xl">🎉🍑✨</div>
+          <div class="text-3xl">🎉✨✨</div>
           <h3 class="font-serif text-2xl font-bold text-ink">It's officially a plan!</h3>
           <p class="text-xs sm:text-sm text-mutedInk">Make sure you hit <strong>Send Official Invite</strong> on your boarding pass above!</p>
         </div>
@@ -839,7 +839,7 @@
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; OpenStreetMap', maxZoom: 19
       }).addTo(vibeMap);
-      const peachIcon = L.divIcon({ className: '', html: '<div class="peach-map-pin">🍑</div>', iconSize: [34, 34], iconAnchor: [17, 17] });
+      const peachIcon = L.divIcon({ className: '', html: '<div class="peach-map-pin">✨</div>', iconSize: [34, 34], iconAnchor: [17, 17] });
       vibeMarker = L.marker([selectedCoords.lat, selectedCoords.lng], { icon: peachIcon, draggable: true }).addTo(vibeMap);
       vibeMarker.on('dragend', async (e) => {
         const pos = e.target.getLatLng();
@@ -1026,7 +1026,7 @@
         meet_end_time: document.getElementById('meet-end').value
       });
 
-      const subject = `🍑 VIP Boarding Pass: Our First Hangout (${dateText})`;
+      const subject = `✨ VIP Boarding Pass: Our First Hangout (${dateText})`;
       const body = `Hey ${guestName}!\n\nYour official First-Time Hangout Boarding Pass is locked in:\n\n• Excitement Meter: ${excitementPercent}%\n• Vibe: ${selectedVibe}\n• Spot: ${selectedLocation} (https://maps.google.com/?q=${selectedCoords.lat},${selectedCoords.lng})\n• Date: ${dateText}\n• Time: ${timeText}\n• Host: ${cfg.name || 'Your Online Friend'}\n\nCan't wait to finally meet you IRL! ✨`;
 
       const apiResult = await dispatchEmailViaAPI({ toEmail: guestEmail, toName: guestName, subject, message: body });
@@ -1202,7 +1202,7 @@
 
     function dodgeButton() {
       const btn = document.getElementById('dodge-no-btn');
-      const labels = ['Nice try! 😉', 'Error 404: No not found', 'Are you sure??', 'Button broken, click Yes!', 'Too slow! 🍑'];
+      const labels = ['Nice try! 😉', 'Error 404: No not found', 'Are you sure??', 'Button broken, click Yes!', 'Too slow! ✨'];
       dodgeCount++;
       btn.textContent = labels[dodgeCount % labels.length];
       const x = (Math.random() - 0.5) * 180;
@@ -1226,7 +1226,7 @@
     function addGoogleDriveLinkPolaroid() {
       const rawUrl = document.getElementById('gdrive-file-url').value.trim();
       const mediaType = document.getElementById('gdrive-media-type').value;
-      const caption = document.getElementById('gdrive-caption-input').value.trim() || 'First Meet Memory 🍑';
+      const caption = document.getElementById('gdrive-caption-input').value.trim() || 'First Meet Memory ✨';
       if (!rawUrl) return;
       const idMatch = rawUrl.match(/\/d\/([a-zA-Z0-9_-]+)/) || rawUrl.match(/[?&]id=([a-zA-Z0-9_-]+)/);
       const fileId = idMatch ? idMatch[1] : null;
