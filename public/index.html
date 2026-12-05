@@ -1026,7 +1026,7 @@
         meet_end_time: document.getElementById('meet-end').value
       });
 
-      const subject = `✨ VIP Boarding Pass: Our First Hangout (${dateText})`;
+      const subject = `🎟️ VIP Boarding Pass: Our First Hangout (${dateText})`;
       const body = `Hey ${guestName}!\n\nYour official First-Time Hangout Boarding Pass is locked in:\n\n• Excitement Meter: ${excitementPercent}%\n• Vibe: ${selectedVibe}\n• Spot: ${selectedLocation} (https://maps.google.com/?q=${selectedCoords.lat},${selectedCoords.lng})\n• Date: ${dateText}\n• Time: ${timeText}\n• Host: ${cfg.name || 'Your Online Friend'}\n\nCan't wait to finally meet you IRL! ✨`;
 
       const apiResult = await dispatchEmailViaAPI({ toEmail: guestEmail, toName: guestName, subject, message: body });
